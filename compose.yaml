@@ -61,7 +61,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     networks:
-      - app-network
       - db-network
     volumes:
       - postgres_data:/var/lib/postgresql/data

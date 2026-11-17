@@ -1,5 +1,6 @@
-FROM node:22-alpine AS app
+FROM node:26-alpine AS app
 
+RUN apk upgrade
 ENV NODE_ENV=production
 WORKDIR /app
 
