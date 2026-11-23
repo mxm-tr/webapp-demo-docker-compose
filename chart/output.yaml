@@ -1,0 +1,119 @@
+---
+# Source: my-super-app-67-tasty-crousty/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: release-name-my-super-app-67-tasty-crousty
+  labels:
+    helm.sh/chart: my-super-app-67-tasty-crousty-0.1.0
+    app.kubernetes.io/name: my-super-app-67-tasty-crousty
+    app.kubernetes.io/instance: release-name
+    app.kubernetes.io/version: "1.16.0"
+    app.kubernetes.io/managed-by: Helm
+automountServiceAccountToken: true
+---
+# Source: my-super-app-67-tasty-crousty/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: release-name-my-super-app-67-tasty-crousty
+  labels:
+    helm.sh/chart: my-super-app-67-tasty-crousty-0.1.0
+    app.kubernetes.io/name: my-super-app-67-tasty-crousty
+    app.kubernetes.io/instance: release-name
+    app.kubernetes.io/version: "1.16.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: my-super-app-67-tasty-crousty
+    app.kubernetes.io/instance: release-name
+---
+# Source: my-super-app-67-tasty-crousty/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: release-name-my-super-app-67-tasty-crousty
+  labels:
+    helm.sh/chart: my-super-app-67-tasty-crousty-0.1.0
+    app.kubernetes.io/name: my-super-app-67-tasty-crousty
+    app.kubernetes.io/instance: release-name
+    app.kubernetes.io/version: "1.16.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: my-super-app-67-tasty-crousty
+      app.kubernetes.io/instance: release-name
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: my-super-app-67-tasty-crousty-0.1.0
+        app.kubernetes.io/name: my-super-app-67-tasty-crousty
+        app.kubernetes.io/instance: release-name
+        app.kubernetes.io/version: "1.16.0"
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      serviceAccountName: release-name-my-super-app-67-tasty-crousty
+      securityContext:
+        {}
+      containers:
+        - name: my-super-app-67-tasty-crousty
+          env:
+            - name: ACME_EMAIL
+              value: maxime.hubert@ynov.com
+            - name: ACME_HOST
+              value: tastycrousty67.duckdns.org
+            - name: DATABASE_URL
+              value: postgres://postgres:change-this-password@db:5432/tasty_crousty
+            - name: PORT
+              value: "3000"
+            - name: VIRTUAL_HOST
+              value: tastycrousty67.duckdns.org
+            - name: VIRTUAL_PORT
+              value: "3000"
+          securityContext:
+            {}
+          image: "docker.io/mxmtr86/docker-course:1.0.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            {}
+---
+# Source: my-super-app-67-tasty-crousty/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "release-name-my-super-app-67-tasty-crousty-test-connection"
+  labels:
+    helm.sh/chart: my-super-app-67-tasty-crousty-0.1.0
+    app.kubernetes.io/name: my-super-app-67-tasty-crousty
+    app.kubernetes.io/instance: release-name
+    app.kubernetes.io/version: "1.16.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['release-name-my-super-app-67-tasty-crousty:80']
+  restartPolicy: Never

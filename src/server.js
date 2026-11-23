@@ -2,6 +2,17 @@ const path = require('node:path');
 const express = require('express');
 const { Pool } = require('pg');
 
+function debug(message, details = {}) {
+  if (process.env.LOG_LEVEL === 'debug') {
+    console.debug(JSON.stringify({
+      level: 'debug',
+      timestamp: new Date().toISOString(),
+      message,
+      ...details,
+    }));
+  }
+}
+
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const pool = new Pool({
@@ -67,13 +78,27 @@ const menu = [
 
 const categories = [...new Set(menu.map((item) => item.category))];
 
+app.use((request, response, next) => {
+  const startedAt = Date.now();
+  response.on('finish', () => {
+    debug('HTTP request completed', {
+      method: request.method,
+      path: request.path,
+      statusCode: response.statusCode,
+      durationMs: Date.now() - startedAt,
+    });
+  });
+  next();
+});
+
 app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/health', async (_request, response) => {
   try {
     await pool.query('SELECT 1');
     response.json({ status: 'ok', database: 'connected' });
-  } catch {
+  } catch (error) {
+    debug('Health check database query failed', { error: error.message });
     response.status(503).json({ status: 'error', database: 'disconnected' });
   }
 });
@@ -122,12 +147,14 @@ app.post('/api/orders', async (request, response) => {
   const totalCents = orderItems.reduce((total, item) => total + item.priceCents * item.quantity, 0);
 
   try {
+    debug('Saving order', { itemCount: orderItems.length, totalCents });
     const result = await pool.query(
       `INSERT INTO orders (customer_name, note, items, total_cents)
        VALUES ($1, $2, $3, $4)
        RETURNING id, customer_name AS "customerName", note, items, total_cents AS "totalCents", created_at AS "createdAt"`,
       [name, orderNote, JSON.stringify(orderItems), totalCents],
     );
+    debug('Order saved', { orderId: result.rows[0].id });
     return response.status(201).json({ order: result.rows[0] });
   } catch (error) {
     console.error('Unable to save order:', error.message);
@@ -140,6 +167,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 async function start() {
   for (let attempt = 1; attempt <= 30; attempt += 1) {
     try {
+      debug('Checking database readiness', { attempt, maxAttempts: 30 });
       await pool.query(`
         CREATE TABLE IF NOT EXISTS orders (
           id BIGSERIAL PRIMARY KEY,
@@ -150,11 +178,16 @@ async function start() {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
+      debug('Database schema is ready');
       app.listen(port, '0.0.0.0', () => {
         console.log(`Tasty Crousty is running on port ${port}`);
       });
       return;
     } catch (error) {
+      debug('Database readiness check failed', {
+        attempt,
+        error: error.message,
+      });
       if (attempt === 30) throw error;
       console.log(`Waiting for PostgreSQL (${attempt}/30)...`);
       await new Promise((resolve) => setTimeout(resolve, 2000));

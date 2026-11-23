@@ -42,4 +42,3 @@
         project_src: "/opt/my-app"
         build: never
         pull: always
-

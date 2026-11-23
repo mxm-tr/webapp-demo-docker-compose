@@ -2,6 +2,7 @@ FROM node:26-alpine AS app
 
 RUN apk upgrade
 ENV NODE_ENV=production
+ENV LOG_LEVEL=debug
 WORKDIR /app
 
 COPY package*.json ./
