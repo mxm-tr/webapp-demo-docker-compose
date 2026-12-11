@@ -25,6 +25,18 @@ env:
     value: tastycrousty67.duckdns.org
   - name: VIRTUAL_PORT
     value: "3000"
+  - name: KITCHEN_USERNAME
+    valueFrom:
+      secretKeyRef:
+        name: kitchen-auth
+        key: username
+        optional: true
+  - name: KITCHEN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: kitchen-auth
+        key: password
+        optional: true
 
 imagePullSecrets:
   - name: dockerhub-pull

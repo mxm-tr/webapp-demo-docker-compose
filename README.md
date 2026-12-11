@@ -62,6 +62,7 @@ Add these repository or environment secrets in GitHub:
 
 - `DOCKERHUB_TOKEN`: Docker Hub access token authorized to push the image.
 - `DOCKERHUB_PULL_SECRET`: Docker Hub access token authorized to pull the private image. The workflow creates the `dockerhub-pull` Kubernetes secret from it.
+- `KITCHEN_USERNAME` and `KITCHEN_PASSWORD`: HTTP Basic credentials for the kitchen display. The workflow creates or updates the `kitchen-auth` Kubernetes Secret from these values.
 - `KUBE_TOKEN`, `KUBE_SERVER`, and `KUBE_CA_CERT`: ServiceAccount token, API server URL, and PEM-encoded cluster CA certificate. See [DEPLOY.md](DEPLOY.md) for how to create the namespace-scoped deployment identity and obtain these values.
 
 Set these GitHub environment variables in `kubeadm-staging`:
@@ -87,4 +88,4 @@ kubectl exec -it -n tasty-crousty <release>-postgresql-0 -- \
 
 Set `KITCHEN_USERNAME` and `KITCHEN_PASSWORD` in `.env` (or `.env.dev`) before starting the Compose app, then open `/kitchen`. The kitchen page refreshes its latest-100 order queue automatically every 30 seconds and also has a manual refresh button. Keep this page behind HTTPS; Basic authentication credentials are not safe to send over plaintext HTTP.
 
-The kitchen API fails closed with `503` until both credentials are configured. For Kubernetes, configure both variables in the chart's `env` values using `valueFrom.secretKeyRef` entries that reference a Kubernetes Secret; do not put the password directly in `values.yaml`.
+The kitchen API fails closed with `503` until both credentials are configured. For Kubernetes, create a `kitchen-auth` Secret in the `tasty-crousty` namespace with `username` and `password` keys. The chart reads these keys into the app environment when present; do not put the password directly in `values.yaml`. If you create the Secret after the app pods have started, redeploy or restart the app pods so they load it.
