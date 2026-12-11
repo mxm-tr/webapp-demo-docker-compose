@@ -105,6 +105,15 @@ const menu = [
     isPopular: false,
   },
   {
+    id: 'cinnamon-sugar-churros',
+    name: 'Cinnamon Sugar Churros',
+    description: 'Golden, crispy churros tossed in cinnamon sugar.',
+    priceCents: 590,
+    category: 'Sweet treats',
+    imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Churros_-_September_2024_-_Sarah_Stierch.jpg/960px-Churros_-_September_2024_-_Sarah_Stierch.jpg',
+    isPopular: false,
+  },
+  {
     id: 'lemonade',
     name: 'Fresh Lemonade',
     description: 'Fresh-squeezed lemons, a hint of mint, lots of ice.',

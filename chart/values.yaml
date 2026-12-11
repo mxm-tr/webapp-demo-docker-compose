@@ -13,6 +13,18 @@ image:
 postgresql:
   auth:
     database: tasty_crousty
+  primary:
+    networkPolicy:
+      enabled: true
+      allowExternal: false
+      allowExternalEgress: false
+      addExternalClientAccess: false
+      ingressReleaseMatchLabels:
+        app.kubernetes.io/name: my-super-app-67-tasty-crousty
+
+networkPolicy:
+  enabled: true
+  ingressControllerNamespace: traefik
 
 env:
   - name: ACME_EMAIL
