@@ -74,7 +74,17 @@ kubectl apply -fhttps://raw.githubusercontent.com/digitalocean/csi-digitalocean/
 helm upgrade --install traefik traefik/traefik --create-namespace -n traefik
 ```
 
-# 3. Deploy the application
+# 3. Configure wildcard DNS
+
+Get Traefik's public IP:
+
+```bash
+kubectl get service traefik -n traefik -o wide
+```
+
+In the DNS zone for `mxmtr.ovh`, create an `A` record named `*.tastycrousty67` pointing to that IP. This routes branch URLs such as `<branch>-<hash>.tastycrousty67.mxmtr.ovh` to Traefik.
+
+# 4. Deploy the application
 
 The workflow uses a dedicated ServiceAccount that can manage application resources only in the `tasty-crousty` namespace. Bootstrap the namespace, ServiceAccount, Role, and RoleBinding once using an administrator account:
 

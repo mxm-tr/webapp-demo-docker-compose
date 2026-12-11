@@ -25,7 +25,12 @@ jobs:
         shell: bash
         env:
           BRANCH_NAME: ${{ github.ref_name }}
+          DOMAIN_SUFFIX: ${{ vars.DOMAIN_SUFFIX }}
         run: |
+          if [[ -z "$DOMAIN_SUFFIX" ]]; then
+            echo "The kubeadm-staging environment variable DOMAIN_SUFFIX is required." >&2
+            exit 1
+          fi
           branch_slug="$(printf '%s' "$BRANCH_NAME" \
             | tr '[:upper:]' '[:lower:]' \
             | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//' \
@@ -36,7 +41,7 @@ jobs:
           fi
           branch_hash="$(printf '%s' "$BRANCH_NAME" | sha256sum | cut -c1-8)"
           release_name="${branch_slug}-${branch_hash}"
-          app_host="${release_name}.tastycrousty67.duckdns.org"
+          app_host="${release_name}.${DOMAIN_SUFFIX}"
           {
             echo "RELEASE_NAME=$release_name"
             echo "APP_HOST=$app_host"
