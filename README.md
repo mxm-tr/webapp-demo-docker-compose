@@ -89,3 +89,5 @@ kubectl exec -it -n tasty-crousty <release>-postgresql-0 -- \
 Set `KITCHEN_USERNAME` and `KITCHEN_PASSWORD` in `.env` (or `.env.dev`) before starting the Compose app, then open `/kitchen`. The kitchen page refreshes its latest-100 order queue automatically every 30 seconds and also has a manual refresh button. Keep this page behind HTTPS; Basic authentication credentials are not safe to send over plaintext HTTP.
 
 The kitchen API fails closed with `503` until both credentials are configured. For Kubernetes, create a `kitchen-auth` Secret in the `tasty-crousty` namespace with `username` and `password` keys. The chart reads these keys into the app environment when present; do not put the password directly in `values.yaml`. If you create the Secret after the app pods have started, redeploy or restart the app pods so they load it.
+
+The Helm chart enables NetworkPolicies that allow Traefik ingress to the app, app egress to PostgreSQL and cluster DNS, and PostgreSQL ingress from the app only. This requires a NetworkPolicy-capable CNI; the current cluster uses Calico.
