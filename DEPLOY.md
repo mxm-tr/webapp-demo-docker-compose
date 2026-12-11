@@ -11,6 +11,8 @@ Prerequisites: Ubuntu 24.04
 ```
 # Uncomment the next line to enable packet forwarding for IPv4 /etc/sysctl.conf
 net.ipv4.ip_forward=1
+
+sysctl -p
 ```
 
 ```bash
@@ -25,6 +27,11 @@ sudo apt-get update
 sudo apt-get install -y kubelet kubeadm kubectl
 sudo apt-mark hold kubelet kubeadm kubectl
 
+# Configure the following
+cat /etc/default/kubelet 
+KUBELET_EXTRA_ARGS="--cloud-provider=external"
+
+systemctl daemon-reload
 sudo systemctl enable --now kubelet
 ```
 
@@ -52,11 +59,29 @@ Run the generated command on the new worker node
 
 ## 2. Deploy the CNI, CCM and the CSI plugin
 
-Install the CNI
+### Install the CNI
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml
 ```
+
+Find the CIDR used by Calico:
+
+```bash
+kubectl get ippools.crd.projectcalico.org -o yaml | grep cidr
+```
+
+```bash
+kubectl edit configmap kube-proxy -n kube-system
+```
+
+In the embedded `config.conf`, change `clusterCIDR: ""` with the value from the previous command (e.g:  `clusterCIDR: "192.168.0.0/16"`)
+
+```bash
+kubectl rollout restart daemonset/kube-proxy -n kube-system
+```
+
+### Install the CSI and the CCM
 
 ```bash
 kubectl -n kube-system  create secret generic digitalocean --from-literal=access-token=dop_
