@@ -1,6 +1,11 @@
 {{- if .Values.ingress.enabled -}}
 {{- $fullName := include "my-super-app-67-tasty-crousty.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
+{{- $hosts := .Values.ingress.hosts -}}
+{{- if .Values.ingress.aliasHostname -}}
+{{- $primaryHost := first $hosts -}}
+{{- $hosts = append $hosts (dict "host" .Values.ingress.aliasHostname "paths" $primaryHost.paths) -}}
+{{- end -}}
 {{- if and .Values.ingress.className (not (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion)) }}
   {{- if not (hasKey .Values.ingress.annotations "kubernetes.io/ingress.class") }}
   {{- $_ := set .Values.ingress.annotations "kubernetes.io/ingress.class" .Values.ingress.className}}
@@ -37,11 +42,15 @@ spec:
     {{- end }}
   {{- end }}
   rules:
-    {{- range .Values.ingress.hosts }}
-    - host: {{ $.Values.ingress.hostname | default .host | quote }}
+    {{- range $index, $host := $hosts }}
+    {{- $hostname := $host.host -}}
+    {{- if and (eq $index 0) $.Values.ingress.hostname -}}
+    {{- $hostname = $.Values.ingress.hostname -}}
+    {{- end }}
+    - host: {{ $hostname | quote }}
       http:
         paths:
-          {{- range .paths }}
+          {{- range $host.paths }}
           - path: {{ .path }}
             {{- if and .pathType (semverCompare ">=1.18-0" $.Capabilities.KubeVersion.GitVersion) }}
             pathType: {{ .pathType }}
