@@ -54,6 +54,16 @@ cp .env.example .env
 ansible-playbook -i ansible/inventory.yml ansible/main.yml -e "docker_username=mxmtr86"  -e "docker_token=dckr_pat_xxx" # (use `-t app` to only deploy the app)
 ```
 
+## Deploy to Kubernetes with GitHub Actions
+
+Pushing any branch builds and pushes `docker.io/mxmtr86/docker-course` tagged with the commit SHA, then deploys that branch as a separate Helm release to the `tasty-crousty` namespace. Its URL is `<branch>-<short-hash>.tastycrousty67.duckdns.org`.
+
+Add these repository or environment secrets in GitHub:
+
+- `DOCKERHUB_TOKEN`: Docker Hub access token authorized to push the image.
+- `DOCKERHUB_PULL_SECRET`: Docker Hub access token authorized to pull the private image. The workflow creates the `dockerhub-pull` Kubernetes secret from it.
+- `KUBE_TOKEN`, `KUBE_SERVER`, and `KUBE_CA_CERT`: ServiceAccount token, API server URL, and PEM-encoded cluster CA certificate. See [DEPLOY.md](DEPLOY.md) for how to create the namespace-scoped deployment identity and obtain these values.
+
 ## API
 
 - `GET /api/health` checks the database connection.
