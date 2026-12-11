@@ -163,6 +163,27 @@ jobs:
             --from-file=.dockerconfigjson="$RUNNER_TEMP/dockerconfig.json" \
             --dry-run=client -o yaml | kubectl apply -f -
 
+      - name: Configure kitchen credentials
+        shell: bash
+        env:
+          KITCHEN_USERNAME: ${{ secrets.KITCHEN_USERNAME }}
+          KITCHEN_PASSWORD: ${{ secrets.KITCHEN_PASSWORD }}
+        run: |
+          if [[ -z "$KITCHEN_USERNAME" && -z "$KITCHEN_PASSWORD" ]]; then
+            echo "::warning::Set KITCHEN_USERNAME and KITCHEN_PASSWORD in kubeadm-staging to enable the kitchen display."
+            exit 0
+          fi
+          if [[ -z "$KITCHEN_USERNAME" || -z "$KITCHEN_PASSWORD" ]]; then
+            echo "Both KITCHEN_USERNAME and KITCHEN_PASSWORD must be configured." >&2
+            exit 1
+          fi
+
+          kubectl create secret generic kitchen-auth \
+            --namespace "$NAMESPACE" \
+            --from-literal="username=$KITCHEN_USERNAME" \
+            --from-literal="password=$KITCHEN_PASSWORD" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Add Bitnami Helm repository
         run: helm repo add bitnami https://charts.bitnami.com/bitnami
 
