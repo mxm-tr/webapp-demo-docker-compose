@@ -1,4 +1,5 @@
 const path = require('node:path');
+const { createHash, timingSafeEqual } = require('node:crypto');
 const express = require('express');
 const { Pool } = require('pg');
 
@@ -15,9 +16,47 @@ function debug(message, details = {}) {
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+const kitchenUsername = process.env.KITCHEN_USERNAME;
+const kitchenPassword = process.env.KITCHEN_PASSWORD;
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/tasty_crousty',
 });
+
+function credentialsMatch(provided, expected) {
+  const providedDigest = createHash('sha256').update(provided).digest();
+  const expectedDigest = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(providedDigest, expectedDigest);
+}
+
+function requireKitchenAuth(request, response, next) {
+  response.set('Cache-Control', 'no-store');
+
+  if (!kitchenUsername || !kitchenPassword) {
+    return response.status(503).json({ error: 'Kitchen access is not configured.' });
+  }
+
+  const authorization = request.get('authorization') || '';
+  const match = authorization.match(/^Basic ([A-Za-z0-9+/]+={0,2})$/i);
+  if (match) {
+    const encodedCredentials = match[1];
+    const decodedCredentials = Buffer.from(encodedCredentials, 'base64').toString('utf8');
+    if (Buffer.from(decodedCredentials, 'utf8').toString('base64') === encodedCredentials) {
+      const separatorIndex = decodedCredentials.indexOf(':');
+      if (separatorIndex !== -1) {
+        const username = decodedCredentials.slice(0, separatorIndex);
+        const password = decodedCredentials.slice(separatorIndex + 1);
+        const usernameMatches = credentialsMatch(username, kitchenUsername);
+        const passwordMatches = credentialsMatch(password, kitchenPassword);
+        if (usernameMatches && passwordMatches) {
+          return next();
+        }
+      }
+    }
+  }
+
+  response.set('WWW-Authenticate', 'Basic realm="Tasty Crousty Kitchen", charset="UTF-8"');
+  return response.status(401).json({ error: 'Kitchen credentials are required.' });
+}
 
 const menu = [
   {
@@ -105,6 +144,25 @@ app.get('/api/health', async (_request, response) => {
 
 app.get('/api/menu', (_request, response) => {
   response.json({ categories, items: menu });
+});
+
+app.get('/kitchen', requireKitchenAuth, (_request, response) => {
+  response.sendFile(path.join(__dirname, '..', 'public', 'kitchen.html'));
+});
+
+app.get('/api/orders', requireKitchenAuth, async (_request, response) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, customer_name AS "customerName", note, items, total_cents AS "totalCents", created_at AS "createdAt"
+       FROM orders
+       ORDER BY created_at DESC, id DESC
+       LIMIT 100`,
+    );
+    return response.json({ orders: result.rows });
+  } catch (error) {
+    console.error('Unable to load kitchen orders:', error.message);
+    return response.status(500).json({ error: 'Kitchen orders could not be loaded.' });
+  }
 });
 
 app.post('/api/orders', async (request, response) => {

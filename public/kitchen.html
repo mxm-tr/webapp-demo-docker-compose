@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f3eb">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Kitchen orders | Tasty Crousty</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/kitchen.css">
+    <script src="/kitchen.js" defer></script>
+  </head>
+  <body>
+    <header class="kitchen-header">
+      <a class="wordmark" href="/" aria-label="Tasty Crousty home">
+        <span class="wordmark-mark" aria-hidden="true">tc</span>
+        <span>TASTY<br>CROUSTY</span>
+      </a>
+      <a class="back-link" href="/">Back to ordering <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="kitchen-main">
+      <section class="kitchen-heading" aria-labelledby="kitchen-title">
+        <div>
+          <p class="eyebrow"><span class="status-dot"></span> KITCHEN DISPLAY</p>
+          <h1 id="kitchen-title">Order <em>queue.</em></h1>
+          <p class="kitchen-description">Latest 100 pickup orders, newest first.</p>
+        </div>
+        <div class="queue-summary">
+          <span class="queue-count" id="order-count">0</span>
+          <span>orders</span>
+          <button class="refresh-button" id="refresh-button" type="button">Refresh <span aria-hidden="true">↻</span></button>
+        </div>
+      </section>
+
+      <p class="kitchen-status" id="kitchen-status" role="status" aria-live="polite">Loading orders...</p>
+      <section class="order-grid" id="order-grid" aria-label="Pickup orders" aria-live="polite"></section>
+      <p class="updated-at" id="updated-at"></p>
+    </main>
+  </body>
+</html>

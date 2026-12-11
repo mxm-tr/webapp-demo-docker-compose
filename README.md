@@ -81,3 +81,10 @@ kubectl exec -it -n tasty-crousty <release>-postgresql-0 -- \
 - `GET /api/health` checks the database connection.
 - `GET /api/menu` returns menu items and categories.
 - `POST /api/orders` stores a pickup order. Send `customerName`, optional `note`, and `items` as `{ "id": "classic-crousty", "quantity": 1 }` entries. Prices are calculated by the server.
+- `GET /api/orders` returns the latest 100 pickup orders for the kitchen display and requires HTTP Basic authentication.
+
+## Kitchen display
+
+Set `KITCHEN_USERNAME` and `KITCHEN_PASSWORD` in `.env` (or `.env.dev`) before starting the Compose app, then open `/kitchen`. The kitchen page refreshes its latest-100 order queue automatically every 30 seconds and also has a manual refresh button. Keep this page behind HTTPS; Basic authentication credentials are not safe to send over plaintext HTTP.
+
+The kitchen API fails closed with `503` until both credentials are configured. For Kubernetes, configure both variables in the chart's `env` values using `valueFrom.secretKeyRef` entries that reference a Kubernetes Secret; do not put the password directly in `values.yaml`.

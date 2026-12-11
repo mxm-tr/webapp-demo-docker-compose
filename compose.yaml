@@ -38,6 +38,8 @@ services:
     environment:
       PORT: "3000"
       DATABASE_URL: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-tasty_crousty}"
+      KITCHEN_USERNAME: ${KITCHEN_USERNAME:-}
+      KITCHEN_PASSWORD: ${KITCHEN_PASSWORD:-}
       VIRTUAL_HOST: tastycrousty67.duckdns.org
       VIRTUAL_PORT: "3000"
       ACME_HOST: tastycrousty67.duckdns.org
