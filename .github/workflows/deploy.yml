@@ -161,6 +161,4 @@ jobs:
             --set-string image.tag="${GITHUB_SHA}" \
             --set ingress.enabled=true \
             --set-string ingress.className=traefik \
-            --set-string "ingress.hosts[0].host=$APP_HOST" \
-            --set-string "env[1].value=$APP_HOST" \
-            --set-string "env[3].value=$APP_HOST"
+            --set-string ingress.hostname="$APP_HOST"

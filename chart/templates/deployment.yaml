@@ -34,8 +34,13 @@ spec:
         - name: {{ .Chart.Name }}
           env:
             {{- toYaml .Values.env | nindent 12 }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "my-super-app-67-tasty-crousty.postgresql.fullname" . }}
+                  key: postgres-password
             - name: DATABASE_URL
-              value: "postgres://postgres:{{ .Values.db.password }}@{{ include "my-super-app-67-tasty-crousty.fullname" . }}-db:5432/tasty_crousty"
+              value: "postgres://postgres:$(POSTGRES_PASSWORD)@{{ include "my-super-app-67-tasty-crousty.postgresql.fullname" . }}:5432/{{ .Values.postgresql.auth.database }}"
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
