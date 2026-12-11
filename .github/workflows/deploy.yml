@@ -26,6 +26,7 @@ jobs:
         env:
           BRANCH_NAME: ${{ github.ref_name }}
           DOMAIN_SUFFIX: ${{ vars.DOMAIN_SUFFIX }}
+          CERT_MANAGER_ISSUER: ${{ vars.CERT_MANAGER_ISSUER }}
         run: |
           if [[ -z "$DOMAIN_SUFFIX" ]]; then
             echo "The kubeadm-staging environment variable DOMAIN_SUFFIX is required." >&2
@@ -47,7 +48,15 @@ jobs:
             echo "APP_HOST=$app_host"
           } >> "$GITHUB_ENV"
           if [[ "$BRANCH_NAME" == "main" ]]; then
+            case "$CERT_MANAGER_ISSUER" in
+              letsencrypt-staging|letsencrypt-prod) ;;
+              *)
+                echo "Set CERT_MANAGER_ISSUER to letsencrypt-staging or letsencrypt-prod in kubeadm-staging." >&2
+                exit 1
+                ;;
+            esac
             echo "APP_ALIAS_HOST=$DOMAIN_SUFFIX" >> "$GITHUB_ENV"
+            echo "APP_CERT_MANAGER_ISSUER=$CERT_MANAGER_ISSUER" >> "$GITHUB_ENV"
           fi
 
       - name: Set up Docker Buildx
@@ -174,6 +183,11 @@ jobs:
             --set-string "ingress.hostname=$APP_HOST"
           )
           if [[ -n "${APP_ALIAS_HOST:-}" ]]; then
-            helm_args+=(--set-string "ingress.aliasHostname=$APP_ALIAS_HOST")
+            helm_args+=(
+              --set-string "ingress.aliasHostname=$APP_ALIAS_HOST"
+              --set-string "ingress.clusterIssuer=$APP_CERT_MANAGER_ISSUER"
+              --set-string "ingress.tlsHostname=$APP_ALIAS_HOST"
+              --set-string ingress.tlsSecretName=main-domain-tls
+            )
           fi
           helm "${helm_args[@]}"
