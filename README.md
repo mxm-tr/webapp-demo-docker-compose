@@ -56,7 +56,7 @@ ansible-playbook -i ansible/inventory.yml ansible/main.yml -e "docker_username=m
 
 ## Deploy to Kubernetes with GitHub Actions
 
-Pushing any branch builds and pushes `docker.io/mxmtr86/docker-course` tagged with the commit SHA, then deploys that branch as a separate Helm release to the `tasty-crousty` namespace. Its URL is `<branch>-<short-hash>.tastycrousty67.mxmtr.ovh`; the `main` release also accepts `tastycrousty67.mxmtr.ovh` over HTTPS when Cert-Manager is configured. The `*.tastycrousty67.mxmtr.ovh` wildcard DNS record should point to the Traefik ingress.
+Pushing any branch builds and pushes `docker.io/mxmtr86/docker-course` tagged with the commit SHA, then deploys that branch as a separate Helm release to the `tasty-crousty` namespace. Its URL is `<branch>-<short-hash>.tastycrousty67.mxmtr.ovh`; the `main` release also accepts `tastycrousty67.mxmtr.ovh` over HTTPS when Cert-Manager is configured. The `*.tastycrousty67.mxmtr.ovh` wildcard DNS record should point to the Traefik ingress. The workflow adds the deployed URL to its run summary and creates or updates a preview-link comment on open pull requests for that branch.
 
 Add these repository or environment secrets in GitHub:
 
@@ -81,3 +81,10 @@ kubectl exec -it -n tasty-crousty <release>-postgresql-0 -- \
 - `GET /api/health` checks the database connection.
 - `GET /api/menu` returns menu items and categories.
 - `POST /api/orders` stores a pickup order. Send `customerName`, optional `note`, and `items` as `{ "id": "classic-crousty", "quantity": 1 }` entries. Prices are calculated by the server.
+- `GET /api/orders` returns the latest 100 pickup orders for the kitchen display and requires HTTP Basic authentication.
+
+## Kitchen display
+
+Set `KITCHEN_USERNAME` and `KITCHEN_PASSWORD` in `.env` (or `.env.dev`) before starting the Compose app, then open `/kitchen`. The kitchen page refreshes its latest-100 order queue automatically every 30 seconds and also has a manual refresh button. Keep this page behind HTTPS; Basic authentication credentials are not safe to send over plaintext HTTP.
+
+The kitchen API fails closed with `503` until both credentials are configured. For Kubernetes, configure both variables in the chart's `env` values using `valueFrom.secretKeyRef` entries that reference a Kubernetes Secret; do not put the password directly in `values.yaml`.
