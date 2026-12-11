@@ -8,8 +8,7 @@ on:
 
 permissions:
   contents: read
-  issues: write
-  pull-requests: read
+  pull-requests: write
 
 env:
   IMAGE: docker.io/mxmtr86/docker-course
@@ -208,40 +207,47 @@ jobs:
             }
             await core.summary.addRaw(summary).write();
 
-            const branch = context.ref.replace(/^refs\/heads\//, '');
-            const { data: pullRequests } = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              head: `${context.repo.owner}:${branch}`,
-              per_page: 100,
-            });
-            const marker = '<!-- tasty-crousty-preview-deployment -->';
-            const body = `${marker}\n### Preview deployment\n\n[Open ${process.env.APP_HOST}](${previewUrl})\n\nDeployed commit: \`${context.sha.slice(0, 7)}\``;
-
-            for (const pullRequest of pullRequests) {
-              const { data: comments } = await github.rest.issues.listComments({
+            try {
+              const branch = context.ref.replace(/^refs\/heads\//, '');
+              const { data: pullRequests } = await github.rest.pulls.list({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: pullRequest.number,
+                state: 'open',
+                head: `${context.repo.owner}:${branch}`,
                 per_page: 100,
               });
-              const existingComment = comments.find(
-                (comment) => comment.user?.type === 'Bot' && comment.body?.includes(marker),
-              );
-              if (existingComment) {
-                await github.rest.issues.updateComment({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  comment_id: existingComment.id,
-                  body,
-                });
-              } else {
-                await github.rest.issues.createComment({
+              const marker = '<!-- tasty-crousty-preview-deployment -->';
+              const body = `${marker}\n### Preview deployment\n\n[Open ${process.env.APP_HOST}](${previewUrl})\n\nDeployed commit: \`${context.sha.slice(0, 7)}\``;
+
+              for (const pullRequest of pullRequests) {
+                const { data: comments } = await github.rest.issues.listComments({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: pullRequest.number,
-                  body,
+                  per_page: 100,
                 });
+                const existingComment = comments.find(
+                  (comment) => comment.user?.type === 'Bot' && comment.body?.includes(marker),
+                );
+                if (existingComment) {
+                  await github.rest.issues.updateComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    comment_id: existingComment.id,
+                    body,
+                  });
+                } else {
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: pullRequest.number,
+                    body,
+                  });
+                }
               }
+            } catch (error) {
+              if (error.status !== 403) throw error;
+              const warning = 'GitHub denied PR comment access. Allow the workflow GITHUB_TOKEN to write pull requests in the repository or organization Actions settings.';
+              core.warning(warning);
+              await core.summary.addRaw(`\n\n> **Preview comment not posted:** ${warning}`).write();
             }
