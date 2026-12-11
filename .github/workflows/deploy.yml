@@ -46,6 +46,9 @@ jobs:
             echo "RELEASE_NAME=$release_name"
             echo "APP_HOST=$app_host"
           } >> "$GITHUB_ENV"
+          if [[ "$BRANCH_NAME" == "main" ]]; then
+            echo "APP_ALIAS_HOST=$DOMAIN_SUFFIX" >> "$GITHUB_ENV"
+          fi
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -161,10 +164,16 @@ jobs:
 
       - name: Deploy chart
         run: |
-          helm upgrade --install "$RELEASE_NAME" ./chart \
-            --namespace "$NAMESPACE" \
-            --set-string image.repository="$IMAGE" \
-            --set-string image.tag="${GITHUB_SHA}" \
-            --set ingress.enabled=true \
-            --set-string ingress.className=traefik \
-            --set-string ingress.hostname="$APP_HOST"
+          helm_args=(
+            upgrade --install "$RELEASE_NAME" ./chart
+            --namespace "$NAMESPACE"
+            --set-string "image.repository=$IMAGE"
+            --set-string "image.tag=$GITHUB_SHA"
+            --set ingress.enabled=true
+            --set-string ingress.className=traefik
+            --set-string "ingress.hostname=$APP_HOST"
+          )
+          if [[ -n "${APP_ALIAS_HOST:-}" ]]; then
+            helm_args+=(--set-string "ingress.aliasHostname=$APP_ALIAS_HOST")
+          fi
+          helm "${helm_args[@]}"
