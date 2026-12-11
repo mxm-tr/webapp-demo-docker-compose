@@ -2,13 +2,17 @@
 {{- $fullName := include "my-super-app-67-tasty-crousty.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
 {{- $hosts := .Values.ingress.hosts -}}
+{{- $annotations := .Values.ingress.annotations -}}
 {{- if .Values.ingress.aliasHostname -}}
 {{- $primaryHost := first $hosts -}}
 {{- $hosts = append $hosts (dict "host" .Values.ingress.aliasHostname "paths" $primaryHost.paths) -}}
 {{- end -}}
+{{- if .Values.ingress.clusterIssuer -}}
+{{- $_ := set $annotations "cert-manager.io/cluster-issuer" .Values.ingress.clusterIssuer -}}
+{{- end -}}
 {{- if and .Values.ingress.className (not (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion)) }}
-  {{- if not (hasKey .Values.ingress.annotations "kubernetes.io/ingress.class") }}
-  {{- $_ := set .Values.ingress.annotations "kubernetes.io/ingress.class" .Values.ingress.className}}
+  {{- if not (hasKey $annotations "kubernetes.io/ingress.class") }}
+  {{- $_ := set $annotations "kubernetes.io/ingress.class" .Values.ingress.className}}
   {{- end }}
 {{- end }}
 {{- if semverCompare ">=1.19-0" .Capabilities.KubeVersion.GitVersion -}}
@@ -23,7 +27,7 @@ metadata:
   name: {{ $fullName }}
   labels:
     {{- include "my-super-app-67-tasty-crousty.labels" . | nindent 4 }}
-  {{- with .Values.ingress.annotations }}
+  {{- with $annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
@@ -31,7 +35,12 @@ spec:
   {{- if and .Values.ingress.className (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion) }}
   ingressClassName: {{ .Values.ingress.className }}
   {{- end }}
-  {{- if .Values.ingress.tls }}
+  {{- if .Values.ingress.tlsSecretName }}
+  tls:
+    - hosts:
+        - {{ required "ingress.tlsHostname is required when ingress.tlsSecretName is set" .Values.ingress.tlsHostname | quote }}
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  {{- else if .Values.ingress.tls }}
   tls:
     {{- range .Values.ingress.tls }}
     - hosts:

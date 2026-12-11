@@ -74,6 +74,9 @@ ingress:
   className: ""
   hostname: ""
   aliasHostname: ""
+  clusterIssuer: ""
+  tlsHostname: ""
+  tlsSecretName: ""
   annotations: {}
     # kubernetes.io/ingress.class: nginx
     # kubernetes.io/tls-acme: "true"

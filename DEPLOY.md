@@ -84,7 +84,59 @@ kubectl get service traefik -n traefik -o wide
 
 In the DNS zone for `mxmtr.ovh`, create an `A` record named `*.tastycrousty67` pointing to that IP. This routes branch URLs such as `<branch>-<hash>.tastycrousty67.mxmtr.ovh` to Traefik.
 
-# 4. Deploy the application
+# 4. Install Cert-Manager and configure HTTP-01
+
+The root domain also needs to resolve to Traefik. Point `tastycrousty67.mxmtr.ovh` to Traefik's public IP with an `A` record, or to the load balancer's hostname with a `CNAME`. DNS targets must be hostnames or IP addresses, not `http://` URLs or paths, and must point to Traefik rather than back to the same domain.
+
+Install Cert-Manager:
+
+```bash
+helm repo add jetstack https://charts.jetstack.io
+helm repo update
+helm upgrade --install cert-manager jetstack/cert-manager \
+  --namespace cert-manager --create-namespace \
+  --set crds.enabled=true
+```
+
+Create both Let's Encrypt ClusterIssuers. Replace the email with an address you monitor. Use staging first to validate the HTTP-01 challenge; staging certificates are not trusted by browsers.
+
+```bash
+kubectl apply -f - <<'EOF'
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    email: you@example.com
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-staging-account-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    email: you@example.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: traefik
+EOF
+```
+
+Set the GitHub `kubeadm-staging` environment variable `CERT_MANAGER_ISSUER` to `letsencrypt-staging` while testing, then change it to `letsencrypt-prod` once issuance succeeds. The `main` branch Ingress requests a certificate for `tastycrousty67.mxmtr.ovh` and stores it in `main-domain-tls`. Cert-Manager's HTTP-01 solver creates a temporary Traefik Ingress; make sure public traffic on port 80 reaches Traefik. Branch-specific hostnames remain HTTP-only.
+
+# 5. Deploy the application
 
 The workflow uses a dedicated ServiceAccount that can manage application resources only in the `tasty-crousty` namespace. Bootstrap the namespace, ServiceAccount, Role, and RoleBinding once using an administrator account:
 
