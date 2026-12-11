@@ -56,7 +56,7 @@ ansible-playbook -i ansible/inventory.yml ansible/main.yml -e "docker_username=m
 
 ## Deploy to Kubernetes with GitHub Actions
 
-Pushing any branch builds and pushes `docker.io/mxmtr86/docker-course` tagged with the commit SHA, then deploys that branch as a separate Helm release to the `tasty-crousty` namespace. Its URL is `<branch>-<short-hash>.tastycrousty67.mxmtr.ovh`; the `main` release also accepts `tastycrousty67.mxmtr.ovh` over HTTPS when Cert-Manager is configured. The `*.tastycrousty67.mxmtr.ovh` wildcard DNS record should point to the Traefik ingress.
+Pushing any branch builds and pushes `docker.io/mxmtr86/docker-course` tagged with the commit SHA, then deploys that branch as a separate Helm release to the `tasty-crousty` namespace. Its URL is `<branch>-<short-hash>.tastycrousty67.mxmtr.ovh`; the `main` release also accepts `tastycrousty67.mxmtr.ovh` over HTTPS when Cert-Manager is configured. The `*.tastycrousty67.mxmtr.ovh` wildcard DNS record should point to the Traefik ingress. The workflow adds the deployed URL to its run summary and creates or updates a preview-link comment on open pull requests for that branch.
 
 Add these repository or environment secrets in GitHub:
 
